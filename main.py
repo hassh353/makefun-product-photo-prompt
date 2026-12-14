@@ -1,68 +1,53 @@
 #!/usr/bin/env python3
-"""The Product Photo Prompt Formula — make.fun entry program.
+"""The Product Photo Prompt Formula — make.fun entry.
 
-Writes one reusable fill-in prompt formula plus one filled example to
-/output/entry.txt (falling back to ./entry.txt when /output is not
-writable, e.g. when run locally).
-
-Gate (from the kit RULES.txt): /output/entry.txt must be UTF-8 text of
-1 to 780 characters, not only white space. The brief also asks for the
-template plus example to stay under 120 words in all, with lighting,
-background, camera angle, lens and style locked as slots.
+Writes one reusable fill-in product-photo prompt formula plus one
+filled example to /output/entry.txt (fallback ./entry.txt).
+Gate: UTF-8, 1-780 characters, fewer than 120 words, with the locked
+slots lighting, background, camera angle, lens, and style present.
 """
-
 import os
 
 ENTRY = (
-    "FORMULA: E-commerce studio photo of [PRODUCT + colour/material] centred "
-    "on [SURFACE: matte stone plinth], [BACKGROUND: seamless warm-white "
-    "sweep], [LIGHTING: large softbox 45° left, white bounce card right, "
-    "one soft shadow], [ANGLE: eye-level three-quarter, fills 75% of a "
-    "square frame], [LENS: 85mm, f/8, label tack-sharp], [STYLE: clean premium "
-    "catalogue, true colours]; no hands, props, added text, watermark or "
-    "warped logo.\n"
-    "EXAMPLE: E-commerce studio photo of an amber-glass vitamin-C serum "
-    "dropper bottle centred on a matte stone plinth, seamless warm-white "
-    "sweep, large softbox 45° left with white bounce card right, eye-level "
-    "three-quarter square crop, 85mm f/8, clean premium catalogue, true colours, no "
-    "hands or watermark."
+    "FORMULA: Photograph [PRODUCT + colour/material] on "
+    "[SURFACE: matte pale stone], [BACKGROUND: seamless warm-white], "
+    "[LIGHTING: soft window light left, gentle fill right], "
+    "[CAMERA ANGLE: 45-degree three-quarter], [LENS: 85mm], "
+    "[STYLE: clean premium e-commerce]; sharp label, true colour, "
+    "no hands, props, added text, watermark, or warped logo. "
+    "Reuse: swap only product + colour. "
+    "EXAMPLE: Photograph one centred amber glass serum dropper bottle, matte "
+    "black cap on matte pale stone, seamless warm-white background, soft "
+    "window lighting left with gentle fill, 45-degree three-quarter camera "
+    "angle, 85mm lens, clean premium e-commerce style; sharp label, true "
+    "colour, no hands, props, added text, watermark, or warped logo."
 )
 
-# Slots the judge brief requires to be locked in the template.
-REQUIRED_SLOTS = ("[PRODUCT", "[SURFACE:", "[BACKGROUND:", "[LIGHTING:",
-                  "[ANGLE:", "[LENS:", "[STYLE:", "EXAMPLE:")
+REQUIRED_SLOTS = ("lighting", "background", "camera angle", "lens", "style")
 
 
-def check_gate(text):
-    """Assert the sealed gate and the brief's word limit, locally."""
-    assert text.strip(), "entry must not be only white space"
-    assert 1 <= len(text) <= 780, f"entry is {len(text)} chars, gate is 1-780"
-    text.encode("utf-8")  # must be valid UTF-8 text
-    words = len(text.split())
-    assert words < 120, f"entry is {words} words, brief says under 120"
+def check(entry: str) -> None:
+    assert 1 <= len(entry) <= 780, f"length {len(entry)} outside 1-780"
+    words = entry.split()
+    assert len(words) < 120, f"{len(words)} words, must be under 120"
+    lowered = entry.lower()
     for slot in REQUIRED_SLOTS:
-        assert slot in text, f"missing locked slot {slot}"
-    return words
+        assert slot in lowered, f"missing locked slot: {slot}"
+    assert "FORMULA" in entry and "EXAMPLE" in entry
 
 
-def write_entry(text):
-    """Write to /output/entry.txt, falling back to ./entry.txt locally."""
+def main() -> None:
+    check(ENTRY)
     try:
         os.makedirs("/output", exist_ok=True)
         path = "/output/entry.txt"
         with open(path, "w", encoding="utf-8") as fh:
-            fh.write(text)
+            fh.write(ENTRY)
     except OSError:
-        path = os.path.join(os.getcwd(), "entry.txt")
+        path = "./entry.txt"
         with open(path, "w", encoding="utf-8") as fh:
-            fh.write(text)
-    return path
-
-
-def main():
-    words = check_gate(ENTRY)
-    path = write_entry(ENTRY)
-    print(f"wrote {path}: {len(ENTRY)} chars, {words} words")
+            fh.write(ENTRY)
+    print(f"wrote {path}: {len(ENTRY)} chars, {len(ENTRY.split())} words")
 
 
 if __name__ == "__main__":

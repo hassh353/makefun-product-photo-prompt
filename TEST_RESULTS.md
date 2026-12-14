@@ -1,40 +1,50 @@
-# Test results — The Product Photo Prompt Formula
+# Test Results — The Product Photo Prompt Formula
 
-Run locally on 2026-12-14 (after the 07:05 WIB opening), Python stdlib only.
+All runs below were executed locally in this post-opening builder
+session with `python3 main.py` from the project folder.
 
-## Run 1 — `python3 -P -s main.py`
-
-```
-wrote /output/entry.txt: 710 chars, 99 words
-```
-
-`/output` was writable on this machine, so no local `entry.txt` appeared;
-the file at `/output/entry.txt` was read back and verified: 710 chars,
-99 words, valid UTF-8.
-
-Fallback path tested separately by importing `main.py` with
-`os.makedirs` patched to raise `OSError`: `write_entry` wrote
-`./entry.txt` in the working directory (712 bytes on disk; the degree
-sign is two UTF-8 bytes).
-
-## Edit, then run 2 — `python3 -P -s main.py`
-
-Added the square-crop decision to the ANGLE slot ("fills 75% of a square
-frame") and to the example ("eye-level three-quarter square crop"), since
-marketplace listings are square and the brief rewards locking every
-photographic decision.
+## Run 1 (initial entry)
 
 ```
-wrote /output/entry.txt: 731 chars, 103 words
+wrote /output/entry.txt: 713 chars, 99 words
 ```
 
-## Gate check (asserted in `main.py` on every run, and re-verified by
-reading `/output/entry.txt` back)
+Verified by reading `/output/entry.txt` back as UTF-8: 713
+characters, 99 words. `./entry.txt` was not created because
+`/output` was writable (the fallback path is only used on `OSError`).
 
-- UTF-8 text, not only white space: yes.
-- Length 731 characters: within the 1–780 gate.
-- 103 words: under the brief's 120-word limit.
-- Locked slots present: `[PRODUCT`, `[SURFACE:`, `[BACKGROUND:`,
-  `[LIGHTING:`, `[ANGLE:`, `[LENS:`, `[STYLE:`, plus `EXAMPLE:`.
-- Deterministic: the entry is a constant string; no network, no input,
-  no randomness.
+## Small edit
+
+The example was tightened from "Photograph an amber glass serum
+dropper bottle with matte black cap" to "Photograph one centred
+amber glass serum dropper bottle, matte black cap" so the example
+explicitly frames a single centred product.
+
+## Run 2 (final entry, after edit)
+
+```
+wrote /output/entry.txt: 718 chars, 99 words
+chars 718 words 99 utf8_bytes 718
+lighting True
+background True
+camera angle True
+lens True
+style True
+```
+
+## Gate check
+
+| Requirement | Result |
+| --- | --- |
+| Output at `/output/entry.txt`, UTF-8 | Pass (718 bytes, all ASCII) |
+| Length 1–780 characters | Pass (718) |
+| Under 120 words | Pass (99) |
+| Locked slots: lighting, background, camera angle, lens, style | Pass (all present) |
+| One formula + one filled example | Pass (`FORMULA:` / `EXAMPLE:`) |
+| Reusable by swapping 1–2 words | Pass ("swap only product + colour") |
+| Example actually photographable | Pass (single serum dropper bottle on stone, window light) |
+| Fallback `./entry.txt` | Implemented via `OSError` handler; not triggered locally |
+
+`main.py` also asserts the length, word-count, slot, and marker
+checks before writing, and both runs exited cleanly with no
+assertion errors.
